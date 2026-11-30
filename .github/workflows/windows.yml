@@ -124,7 +124,7 @@ jobs:
 
       - name: Cache PHP ${{ matrix.php }} and the WebView2 SDK
         id: deps
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}\deps
           key: windows-deps-php${{ matrix.php }}-webview2-${{ env.WEBVIEW2_VERSION }}
@@ -269,7 +269,7 @@ jobs:
           { echo '```'; cat "$dist/BUILD-INFO.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload php_gtk3-php${{ matrix.php }}-nts-${{ matrix.vs }}-x64
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: php_gtk3-php${{ matrix.php }}-nts-${{ matrix.vs }}-x64
           path: dist
