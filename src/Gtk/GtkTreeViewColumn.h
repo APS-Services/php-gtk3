@@ -81,6 +81,21 @@ class GtkTreeViewColumn_ : public GObject_ {
   Php::Value get_resizable();
 
   /**
+   * Sets the column to take available extra space. This space is shared equally amongst all
+   * columns that have the expand set to TRUE.
+   *
+   * https://developer.gnome.org/gtk3/stable/GtkTreeViewColumn.html#gtk-tree-view-column-set-expand
+   */
+  void set_expand(Php::Parameters &parameters);
+
+  /**
+   * Returns TRUE if the column expands to fill available space.
+   *
+   * https://developer.gnome.org/gtk3/stable/GtkTreeViewColumn.html#gtk-tree-view-column-get-expand
+   */
+  Php::Value get_expand();
+
+  /**
    * Returns the current size of tree_column in pixels.
    *
    * https://developer.gnome.org/gtk3/stable/GtkTreeViewColumn.html#gtk-tree-view-column-get-width
