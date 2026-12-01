@@ -2336,6 +2336,8 @@ PHPCPP_EXPORT void *get_module() {
   gtktreeviewcolumn.method<&GtkTreeViewColumn_::pack_start>("pack_start");
   gtktreeviewcolumn.method<&GtkTreeViewColumn_::set_resizable>("set_resizable");
   gtktreeviewcolumn.method<&GtkTreeViewColumn_::get_resizable>("get_resizable");
+  gtktreeviewcolumn.method<&GtkTreeViewColumn_::set_expand>("set_expand");
+  gtktreeviewcolumn.method<&GtkTreeViewColumn_::get_expand>("get_expand");
   gtktreeviewcolumn.method<&GtkTreeViewColumn_::get_width>("get_width");
   gtktreeviewcolumn.method<&GtkTreeViewColumn_::get_fixed_width>("get_fixed_width");
   gtktreeviewcolumn.method<&GtkTreeViewColumn_::set_fixed_width>("set_fixed_width");
