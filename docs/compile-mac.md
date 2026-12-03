@@ -10,11 +10,11 @@ $ export PATH="/usr/local/opt/bison/bin:$PATH"
 
 $ brew install autoconf automake libtool re2c bison flex git
 
-$ git clone -b PHP-8.4 https://github.com/php/php-src.git php8.4
+$ git clone -b PHP-8.5 https://github.com/php/php-src.git php8.5
 
 $ ./buildconf --force
 
-$ ./configure --disable-all --enable-cli --prefix=/opt/php8.4
+$ ./configure --disable-all --enable-cli --prefix=/opt/php8.5
 
 $ make
 

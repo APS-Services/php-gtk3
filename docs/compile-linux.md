@@ -18,8 +18,8 @@ Install dependencies for php and extensions. On deb packages for example:
 Clone php souce
 
 ```sh
-:$ git clone -b PHP-8.2.22 https://github.com/php/php-src.git PHP-8.2.22
-:$ cd PHP-8.2.22
+:$ git clone -b PHP-8.5 https://github.com/php/php-src.git PHP-8.5
+:$ cd PHP-8.5
 ```
 
 Build the config
@@ -31,7 +31,7 @@ Build the config
 Configure
 
 ```sh
-:$ ./configure --prefix=/opt/php/php-8.2.22 --disable-cgi --disable-shared --enable-static --with-pdo-mysql --with-pdo-pgsql --with-ffi --with-readline --with-openssl --enable-soap --enable-sockets --with-bz2 --with-zlib --enable-mbstring --with-curl --with-xsl
+:$ ./configure --prefix=/opt/php/php-8.5 --disable-cgi --disable-shared --enable-static --with-pdo-mysql --with-pdo-pgsql --with-ffi --with-readline --with-openssl --enable-soap --enable-sockets --with-bz2 --with-zlib --enable-mbstring --with-curl --with-xsl
 ```
 
 Compile and install
@@ -67,12 +67,10 @@ munmap_chunk(): invalid pointer
 
 The script still finishes and prints its result, so this is easy to miss -
 it shows up as an exit code of 139 on an otherwise successful run. The fork
-allocates those strings persistently and releases them in the destructor;
-the change is proposed upstream as
-[PHP-CPP#557](https://github.com/CopernicaMarketingSoftware/PHP-CPP/pull/557)
-and this note can go once it is merged.
+allocates those strings persistently and releases them in the destructor.
+The fork is permanent: these fixes are not going upstream.
 
-Edit `PHP-CPP/Makefile` to use `/opt/php/php-8.2.22/bin/php-config`.
+Edit `PHP-CPP/Makefile` to use `/opt/php/php-8.5/bin/php-config`.
 
 `NOTE:` this path can be changed when you compile PHP-SRC.
 
@@ -107,7 +105,7 @@ Clone source
 :$ cd PHP-GTK3
 ```
 
-Edit `PHP-CPP/Makefile` to use `/opt/php/php-8.2.22/bin/php-config`.
+Edit `PHP-CPP/Makefile` to use `/opt/php/php-8.5/bin/php-config`.
 
 `NOTE:` this path can be changed when you compile PHP-SRC.
 
@@ -126,7 +124,7 @@ To compile with WebKit support:
 You can test with
 
 ```sh
-:$ /opt/php/php-8.2.22/bin/php -dextension=./gtk3.so examples/test1.php
+:$ /opt/php/php-8.5/bin/php -dextension=./gtk3.so examples/test1.php
 ```
 
 ## Make a manual instalation
@@ -142,14 +140,14 @@ Add `gtk3.so` extension to `/usr/local/php-gtk3/lib/php.ini`. Create the file if
 Create a script that will execute all
 
 ```sh
-:$ sudo nano /usr/bin/php-gtk3
+:$ sudo vi /usr/bin/php-gtk3
 ```
 
 With content
 
 ```
 #!/bin/bash
-/opt/php/phpPHP-8.2.22/bin/php -dextension=gtk3.so $@
+/opt/php/php-8.5/bin/php -dextension=gtk3.so $@
 ```
 
 Make it executable

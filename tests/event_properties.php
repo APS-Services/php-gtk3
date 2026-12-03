@@ -1,7 +1,7 @@
 <?php
 /**
  * Every event struct GdkEvent::populate() fills in must be a declared property
- * of GdkEvent. An undeclared one becomes a dynamic property, which PHP 8.2+
+ * of GdkEvent. An undeclared one becomes a dynamic property, which PHP
  * reports as deprecated on every scroll, hover and pointer move - and a
  * debugger that breaks on it stops inside GTK's event dispatch.
  *
