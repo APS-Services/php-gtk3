@@ -6,6 +6,7 @@
  * format_secondary_markup() passed the PHP string to GTK as the printf format,
  * so "50 %% Rabatt" showed as "50 % Rabatt", a "%s" took a stray argument (the
  * constructor's was the flags parameter) and a "%n" could crash the process.
+ * The constructor also read its arguments past the end when some were left out.
  *
  * Usage: php message_dialog_text.php    (needs a display on X11/Wayland, not on Windows)
  * Expected: exit status 0 and "OK" on stdout - no "BUG:" line, no crash.
@@ -43,6 +44,12 @@ $markup = '<b>' . $text . '</b> &amp;';
 $dialog = GtkMessageDialog::new_with_markup(null, GtkDialogFlags::MODAL, GtkMessageType::INFO, GtkButtonsType::OK, $markup);
 $check($dialog->get_property('text'), $markup, 'new_with_markup() text');
 $check($dialog->get_property('use-markup'), true, 'new_with_markup() uses markup');
+$dialog->destroy();
+
+// Arguments left out are null: no parent, no flags, INFO, no buttons, no text
+$dialog = new GtkMessageDialog();
+$check($dialog->get_property('text'), '', 'constructor without arguments');
+$check($dialog->get_property('message-type'), GtkMessageType::INFO, 'constructor without arguments: type');
 $dialog->destroy();
 
 echo $failed ? "FAILED\n" : "OK\n";

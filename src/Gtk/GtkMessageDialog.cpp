@@ -12,6 +12,9 @@ GtkMessageDialog_::GtkMessageDialog_() = default;
 GtkMessageDialog_::~GtkMessageDialog_() = default;
 
 void GtkMessageDialog_::__construct(Php::Parameters &parameters) {
+  // Arguments left out are null (no parent, 0, INFO, NONE, ""); reading past the end was undefined
+  parameters.resize(5);
+
   Php::Value object_parent = parameters[0];
   GtkWindow *parent = nullptr;
   if (object_parent.instanceOf("GtkWindow")) {
@@ -37,6 +40,7 @@ void GtkMessageDialog_::__construct(Php::Parameters &parameters) {
 
 Php::Value GtkMessageDialog_::new_with_markup(Php::Parameters &parameters) {
   GtkMessageDialog_ *messagedialog = new GtkMessageDialog_();
+  parameters.resize(5);
 
   Php::Value object_parent = parameters[0];
   GtkWindow *parent = nullptr;
