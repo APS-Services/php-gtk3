@@ -28,17 +28,11 @@ void GtkMessageDialog_::__construct(Php::Parameters &parameters) {
   int int_buttons = (int)parameters[3];
   GtkButtonsType buttons = (GtkButtonsType)int_buttons;
 
-  std::string s_message_format = parameters[4];
-  gchar *message_format = (gchar *)s_message_format.c_str();
+  std::string s_message = parameters[4];
 
-  std::string s_text;
-  if (parameters.size() > 1) {
-    std::string a_text = parameters[1];
-    s_text = a_text;
-  }
-
-  instance = (gpointer *)gtk_message_dialog_new(parent, flags, type, buttons, message_format,
-                                                s_text.c_str());
+  // The PHP text is the message, never a printf format: a "%" in it must show as it is
+  instance = (gpointer *)gtk_message_dialog_new(parent, flags, type, buttons, "%s",
+                                                s_message.c_str());
 }
 
 Php::Value GtkMessageDialog_::new_with_markup(Php::Parameters &parameters) {
@@ -60,17 +54,12 @@ Php::Value GtkMessageDialog_::new_with_markup(Php::Parameters &parameters) {
   int int_buttons = (int)parameters[3];
   GtkButtonsType buttons = (GtkButtonsType)int_buttons;
 
-  std::string s_message_format = parameters[4];
-  gchar *message_format = (gchar *)s_message_format.c_str();
+  std::string s_markup = parameters[4];
 
-  std::string s_text;
-  if (parameters.size() > 1) {
-    std::string a_text = parameters[1];
-    s_text = a_text;
-  }
-
-  gpointer *l_instance = (gpointer *)gtk_message_dialog_new_with_markup(
-      parent, flags, type, buttons, message_format, s_text.c_str());
+  // No format, then set_markup(): GTK's way to take markup as it is (a format argument is escaped)
+  gpointer *l_instance =
+      (gpointer *)gtk_message_dialog_new_with_markup(parent, flags, type, buttons, nullptr);
+  gtk_message_dialog_set_markup(GTK_MESSAGE_DIALOG(l_instance), s_markup.c_str());
 
   messagedialog->set_instance(l_instance);
   return Php::Object("GtkMessageDialog", messagedialog);
@@ -84,29 +73,17 @@ void GtkMessageDialog_::set_markup(Php::Parameters &parameters) {
 }
 
 void GtkMessageDialog_::format_secondary_text(Php::Parameters &parameters) {
-  std::string s_message_format = parameters[0];
+  std::string s_text = parameters[0];
 
-  std::string s_text;
-  if (parameters.size() > 1) {
-    std::string a_text = parameters[1];
-    s_text = a_text;
-  }
-
-  gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(instance), s_message_format.c_str(),
-                                           s_text.c_str());
+  // The PHP text is the secondary text, never a printf format
+  gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(instance), "%s", s_text.c_str());
 }
 
 void GtkMessageDialog_::format_secondary_markup(Php::Parameters &parameters) {
-  std::string s_message_format = parameters[0];
+  std::string s_markup = parameters[0];
 
-  std::string s_text;
-  if (parameters.size() > 1) {
-    std::string a_text = parameters[1];
-    s_text = a_text;
-  }
-
-  gtk_message_dialog_format_secondary_markup(GTK_MESSAGE_DIALOG(instance), s_message_format.c_str(),
-                                             s_text.c_str());
+  // The PHP markup is the secondary markup, never a printf format
+  gtk_message_dialog_format_secondary_markup(GTK_MESSAGE_DIALOG(instance), "%s", s_markup.c_str());
 }
 
 Php::Value GtkMessageDialog_::get_message_area() {
