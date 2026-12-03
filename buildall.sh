@@ -6,7 +6,7 @@ if [ "$EUID" -ne 0 ]; then
     exec sudo PHPCPP_BASE="$PHPCPP_BASE" "$0" "$@"
 fi
 
-# Base directory containing per-version libphpcpp folders (e.g. php8.4/)
+# Base directory containing per-version libphpcpp folders (e.g. php8.5/)
 # Override by setting PHPCPP_BASE before running, e.g.:
 #   PHPCPP_BASE=/custom/path ./buildall.sh
 # Layout: <base>/include/phpcpp.h + <base>/include/phpcpp/*.h (PHP-CPP's headers as `make install` lays them out,
@@ -20,11 +20,8 @@ PHPCPP_BASE="${PHPCPP_BASE:-/mnt/share/dev/code/PHP-CPP/dist}"
 # so_dest: system extension dir where php8.x binary loads extensions from
 # enabled: 1=build by default, 0=skip by default
 BUILDS=(
-   # "8.2:/opt/php/php-8.2.29/bin/php-config:/etc/php/8.2/mods-available:/usr/lib/php/20220829:1:0"
-   # "8.3:/opt/php/php8.3/bin/php-config:/etc/php/8.3/mods-available:/usr/lib/php/20230831:1:0"
     # The distro php-config of each version, the one PHP-CPP was built against (a mismatch loads, then corrupts
-    # the heap at shutdown). WebKit on, as the Windows build and CI build it.
-    "8.4:/usr/bin/php-config8.4:/etc/php/8.4/mods-available:/usr/lib/php/20240924:1:1"
+    # the heap at shutdown). WebKit on, as the Windows build and CI build it. PHP 8.5 is the oldest supported.
     "8.5:/usr/bin/php-config8.5:/etc/php/8.5/mods-available:/usr/lib/php/20250925:1:1"
     "8.6:/usr/bin/php-config8.6:/etc/php/8.6/mods-available:/usr/lib/php/20261112:1:1"
 )

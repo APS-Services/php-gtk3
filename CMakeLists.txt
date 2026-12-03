@@ -2,9 +2,9 @@
 #
 # Linux and macOS keep using the Makefile; this file exists because there is
 # no php-config, pkg-config or g++ toolchain to drive it on Windows. It is the
-# Visual Studio project from docs/compile-windows.md written down, so that
+# hand-made Visual Studio project the docs once described, written down, so that
 # .github/workflows/windows.yml (and anyone with VS 2022) gets the same DLL
-# without clicking it together by hand.
+# (docs/compile-windows.md).
 #
 # Inputs (cache variables):
 #   PHP_DEVEL_DIR   unpacked PHP "devel pack" from windows.php.net
@@ -13,7 +13,7 @@
 #                   toolset (-T) must not be newer than that Visual Studio's.
 #   PHPCPP_DIR      PHP-CPP source checkout. Its zend/ and common/ sources are
 #                   compiled into the extension, like the manual build does;
-#                   PHP-CPP's own CMake build still targets the PHP 7 SDK layout.
+#                   PHP-CPP's own CMake build targets an outdated PHP SDK layout.
 #                   windows/phpcpp-msvc.patch (calling convention of the
 #                   handlers, one cast) is applied to it at configure time.
 #   MSYS2_PREFIX    MSYS2 environment holding GTK (default C:/msys64/ucrt64).
@@ -170,7 +170,7 @@ target_include_directories(gtk3 PRIVATE
     "${phpcpp_include}"
     ${GTK_INCLUDE_DIRS})
 
-# The defines of the manual build (docs/compile-windows.md). The *_COMPILATION
+# The defines of the former hand-made Visual Studio project. The *_COMPILATION
 # ones make the GLib/GTK headers usable from MSVC; _NOEXCEPT=noexcept replaces
 # PHP-CPP's MSVC spelling, which does not compile; NOMINMAX keeps windows.h
 # (pulled in by the Zend headers) from breaking std::min.

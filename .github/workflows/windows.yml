@@ -3,7 +3,7 @@ name: Windows build
 # Builds php_gtk3.dll for the official Windows PHP releases (NTS, x64) with
 # Visual Studio, following docs/compile-windows.md: PHP headers from the devel
 # pack on windows.php.net, GTK from MSYS2 (UCRT64, the environment the
-# PHP_8.4_GTK3, PHP_8.5_GTK3 and PHP_8.6_GTK runtimes ship), WebView2 from
+# PHP_8.5_GTK3 and PHP_8.6_GTK runtimes ship), WebView2 from
 # NuGet, PHP-CPP
 # compiled in.
 # The build itself is CMakeLists.txt.
@@ -14,7 +14,7 @@ name: Windows build
 # could otherwise ask for it and run on a VM that reaches /srv and MariaDB.)
 # The artifact is the bare extension; the redistributable runtime (php.exe,
 # GTK DLLs, themes) is assembled by the "Update bundle" workflow of
-# PHP_8.4_GTK3, PHP_8.5_GTK3 and PHP_8.6_GTK, each taking the artifact of its PHP minor
+# PHP_8.5_GTK3 and PHP_8.6_GTK, each taking the artifact of its PHP minor
 # version from the newest successful build of master when it is started.
 
 on:
@@ -42,7 +42,7 @@ concurrency:
 env:
   # The fork's default branch, deliberately unpinned: it is where the fixes
   # php-gtk3 depends on land, and a pin silently keeps them out of the DLL.
-  # The fork is upstream PHP-CPP (PHP 8.4 support, MSVC exports) plus the
+  # The fork is upstream PHP-CPP (current PHP support, MSVC exports) plus the
   # const-heap fix, the __call trampolines owning their function name
   # (APS-Services/PHP-CPP#2) and request-lifetime strings for class lookups
   # (#3). It is permanent - these are not going upstream - so there is no
@@ -60,8 +60,9 @@ jobs:
       fail-fast: false
       matrix:
         # php.exe refuses a module linked with a newer MSVC than its own core
-        # (8.4: "linked with 14.51, but the core is linked with 14.44"), so each
+        # (8.5: "linked with 14.51, but the core is linked with 14.44"), so each
         # release is built with the toolset of the Visual Studio it came from.
+        # PHP 8.5 is the oldest PHP built for: older releases are not supported.
         include:
           # 8.6 is for the PHP_8.6_GTK runtime, the first minor built with
           # Visual Studio 2026: php8.dll of 8.6.0 is linked with 14.51, which is
@@ -72,18 +73,13 @@ jobs:
             vs: vs18
             toolset: v145
           # 8.5 is what the PHP_8.5_GTK3 runtime ships. Still VS17: php8.dll of
-          # the 8.5 and 8.4 releases is linked with 14.44 (PE header), and the
-          # v143 toolset ends at 14.44 (14.44.35207 on windows-2025-vs2026).
+          # the 8.5 releases is linked with 14.44 (PE header), and the v143
+          # toolset ends at 14.44 (14.44.35207 on windows-2025-vs2026).
           # Patch releases are often security releases: the runtimes only get
-          # one once its line here has moved.
+          # one once its line here has moved. A Windows rebuild of the same PHP
+          # source carries a "-N" suffix (e.g. 8.5.13-1); the matrix takes the
+          # name as the download has it.
           - php: "8.5.13"
-            vs: vs17
-            toolset: v143
-          # 8.4 is what the PHP_8.4_GTK3 runtime ships (VS17 = toolset 14.44).
-          # A Windows rebuild of the same PHP source carries a "-N" suffix
-          # (8.4.27-1 was one, with Brotli 1.2.1); the matrix takes the name as
-          # the download has it.
-          - php: "8.4.28"
             vs: vs17
             toolset: v143
     defaults:
