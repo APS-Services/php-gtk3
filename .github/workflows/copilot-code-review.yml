@@ -1,0 +1,13 @@
+# Copilot code review runs on GitHub's hosted runner in this repository.
+name: Copilot code review runner
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
