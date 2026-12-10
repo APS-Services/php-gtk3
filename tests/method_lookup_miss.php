@@ -3,7 +3,12 @@
  * Looking up a method that an extension object does not have must leave the
  * caller's method name alone (PHP-CPP handed it to PHP as owned by the __call
  * trampoline without a reference, so method_exists()/is_callable() freed it;
- * for a static name it handed over a null pointer).
+ * for a static name it handed over a null pointer). Since PHP-CPP's
+ * undefined-method fix (https://github.com/APS-Services/PHP-CPP/pull/5) a
+ * class without __call()/__callStatic() - every php-gtk3 class - gets no
+ * trampoline at all, so this now checks that a miss leaves the name alone and
+ * leaks nothing; the trampolines' own name handling is tested in PHP-CPP
+ * (tests/undefined-method).
  *
  * The names are built at run time: only refcounted strings are affected,
  * literals of a plain script are interned. ionCube-encoded scripts have
@@ -11,7 +16,9 @@
  *
  * Usage: php method_lookup_miss.php probe|call
  * Expected: probe: exit status 0 and "OK" on stdout - no "BUG:" line, no crash.
- *           call:  exit status 255 and "Undefined method attachEvents".
+ *           call:  exit status 255 and "Call to undefined method GdkRGBA::attachEvents()", PHP's
+ *                  uncaught Error (with the PHP-CPP fork's fix of undefined methods; a fatal
+ *                  "Undefined method attachEvents" before).
  */
 $object = GdkRGBA::parse('#ff0000');
 $expected = 'attachEvents';
@@ -70,7 +77,7 @@ foreach ($probes as $label => $probe) {
     }
 }
 
-// Every trampoline owns its name: none may be left behind either
+// A missing method must leave nothing behind either
 $name = runtimeName();
 $before = memory_get_usage();
 for ($i = 0; $i < 100000; $i++) {

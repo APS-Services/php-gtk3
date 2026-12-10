@@ -22,6 +22,11 @@ on:
     branches: [master]
   pull_request:
   workflow_dispatch:
+    inputs:
+      phpcpp_ref:
+        description: PHP-CPP branch, tag or commit to build with, to test a PHP-CPP change before it is merged (empty = the fork's default branch)
+        required: false
+        default: ''
   # So that a build of master is never older than four days. The artifact
   # lives for seven and a push was the only thing that built, so after a quiet
   # week "Update bundle" found none and shipped the DLL it already had. A
@@ -44,8 +49,10 @@ env:
   # php-gtk3 depends on land, and a pin silently keeps them out of the DLL.
   # The fork is upstream PHP-CPP (current PHP support, MSVC exports) plus the
   # const-heap fix, the __call trampolines owning their function name
-  # (APS-Services/PHP-CPP#2) and request-lifetime strings for class lookups
-  # (#3). It is permanent - these are not going upstream - so there is no
+  # (https://github.com/APS-Services/PHP-CPP/pull/2), request-lifetime strings
+  # for class lookups (https://github.com/APS-Services/PHP-CPP/pull/3) and
+  # undefined methods throwing PHP's Error instead of crashing
+  # (https://github.com/APS-Services/PHP-CPP/pull/5). It is permanent - these are not going upstream - so there is no
   # ref to move back to. BUILD-INFO.txt records the commit each DLL was
   # built from, which is what makes a build reproducible after the fact.
   PHPCPP_REPO: APS-Services/PHP-CPP
@@ -90,10 +97,18 @@ jobs:
       - name: Checkout php-gtk3
         uses: actions/checkout@v7
 
+      # A DLL from an unmerged PHP-CPP branch must never count as a build of
+      # master: "Update bundle" (PHP_8.5_GTK3, PHP_8.6_GTK) takes the newest successful master
+      # run, manual ones included, and would ship it to the POS.
+      - name: phpcpp_ref only on a branch other than master
+        if: inputs.phpcpp_ref != '' && github.ref_name == 'master'
+        run: throw 'phpcpp_ref builds a PHP-CPP that is not merged; start the run from another branch, not master'
+
       - name: Checkout PHP-CPP
         uses: actions/checkout@v7
         with:
           repository: ${{ env.PHPCPP_REPO }}
+          ref: ${{ inputs.phpcpp_ref }}
           path: PHP-CPP
 
       # Recorded here rather than in the build-info step: that one runs in the
@@ -208,13 +223,17 @@ jobs:
 
       # Looking up a method an extension object does not have must not free
       # the caller's method name (PHP-CPP's __call trampoline took no
-      # reference to it). Only refcounted names are hit, as in ionCube-encoded
-      # scripts - plain literals are interned, so no application test sees it.
+      # reference to it), and calling it is PHP's "Call to undefined method"
+      # Error. Only refcounted names are hit, as in ionCube-encoded scripts -
+      # plain literals are interned, so no application test sees it. Since
+      # PHP-CPP's undefined-method fix no php-gtk3 class gets a trampoline (none
+      # has __call/__callStatic), so this checks a miss leaves the name alone;
+      # the trampolines' ownership is covered by PHP-CPP's tests/undefined-method.
       - name: Method lookup misses keep the name in php.exe ${{ matrix.php }}
         run: |
           $deps = "$env:RUNNER_TEMP\deps"
           $env:PATH = '${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin;' + $env:PATH
-          $cases = @(@{ Mode = 'probe'; Status = 0; Text = 'OK' }, @{ Mode = 'call'; Status = 255; Text = 'Undefined method attachEvents' })
+          $cases = @(@{ Mode = 'probe'; Status = 0; Text = 'OK' }, @{ Mode = 'call'; Status = 255; Text = 'Call to undefined method GdkRGBA::attachEvents()' })
           foreach ($case in $cases) {
             $out = "$env:RUNNER_TEMP\lookup-$($case.Mode).txt"
             $p = Start-Process -FilePath "$deps\php\php.exe" -PassThru -NoNewWindow -RedirectStandardOutput $out `
@@ -233,11 +252,12 @@ jobs:
       # Text arguments that are not PHP strings (int, float, null) are converted, not crashed on.
       # GObject properties of every common type can be set and read back.
       # Strings GTK returns: null where it has none, freed where it hands them over; color arguments.
+      # A method a class does not have: PHP's Error, not a crash or fatal error; is_callable() false.
       - name: Runtime tests in php.exe ${{ matrix.php }}
         run: |
           $deps = "$env:RUNNER_TEMP\deps"
           $env:PATH = '${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin;' + $env:PATH
-          foreach ($test in @('runtime_names', 'callback_lifetime', 'event_properties', 'non_string_arguments', 'gobject_properties', 'string_returns', 'pixbuf_from_bytes', 'pixbuf_ownership')) {
+          foreach ($test in @('runtime_names', 'callback_lifetime', 'event_properties', 'non_string_arguments', 'gobject_properties', 'string_returns', 'pixbuf_from_bytes', 'pixbuf_ownership', 'undefined_method')) {
             $out = "$env:RUNNER_TEMP\$test.txt"
             $p = Start-Process -FilePath "$deps\php\php.exe" -PassThru -NoNewWindow -RedirectStandardOutput $out `
               -ArgumentList @('-n', "-d extension_dir=$deps\php\ext", '-d extension=gtk3', '-d display_errors=1', "tests\$test.php")
