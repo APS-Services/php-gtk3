@@ -13,6 +13,8 @@
 	char *phpgtk_wrong_type_message(int param, Php::Type type_passed, Php::Type type_expected);
 	std::string phpgtk_type_to_string(Php::Type type);
 	Php::Value cobject_to_phpobject(gpointer *cobject);
+	// keeps the extension's library loaded until the process ends, see php-gtk.cpp
+	void phpgtk_pin_library();
 
 	/**
 	 * Struct for generic callback

@@ -36,6 +36,7 @@ PHPCPP_EXPORT void *get_module() {
   // version_compare()-friendly; the git hash / build date injected by the
   // Makefile are exposed via the PHPGTK_BUILD_INFO constant instead.
   static Php::Extension extension("gtk3", "1.0");
+  phpgtk_pin_library();
 
   extension.add(Php::Constant("PHPGTK_VERSION", "1.0"));
   extension.add(Php::Constant("PHPGTK_BUILD_INFO", phpgtk_build_info()));

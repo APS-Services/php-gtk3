@@ -6,6 +6,29 @@
 #include <php.h>
 #include <zend_exceptions.h>
 
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <dlfcn.h>
+#endif
+
+void phpgtk_pin_library() {
+  // PHP unloads every extension at shutdown (FreeLibrary(), dlclose()), but GLib keeps calling into this one: the log
+  // writer Gtk::init() installs can never be taken back, and GLib's own worker threads still log after PHP is done.
+  // One of them logging after the unload crashed php.exe (https://github.com/APS-Services/php-gtk3/issues/179), so
+  // the library stays loaded until the process ends.
+#ifdef _WIN32
+  HMODULE self;
+  GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+                     reinterpret_cast<LPCWSTR>(&phpgtk_pin_library), &self);
+#else
+  Dl_info info;
+  if (dladdr(reinterpret_cast<void *>(&phpgtk_pin_library), &info) && info.dli_fname != nullptr) {
+    dlopen(info.dli_fname, RTLD_LAZY | RTLD_NOLOAD | RTLD_NODELETE);
+  }
+#endif
+}
+
 /**
  * Slot holding the handler installed from PHP via Gtk::set_exception_handler(),
  * or a null Php::Value when the application did not install one.
