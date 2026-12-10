@@ -107,7 +107,7 @@ Php::Value GtkTreeModel_::get_value(Php::Parameters &parameters) {
       GObject *object = G_OBJECT(g_value_get_object(&value));
       // Check if the object is NULL
       if (!object) {
-        return {nullptr};
+        return nullptr;
       }
 
       // Proceed with non-NULL object

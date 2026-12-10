@@ -112,7 +112,8 @@ if ($pixbuf->get_width() !== $width || $pixbuf->get_height() !== $height) {
 }
 
 // Read the pixbuf back through GD and compare the corners
-$file = tempnam(sys_get_temp_dir(), 'pixbuf') . '.png';
+// No extension needed: save() is told the type, and tempnam()'s own file is the one removed
+$file = tempnam(sys_get_temp_dir(), 'pixbuf');
 if ($pixbuf->save($file, 'png') !== true) {
     echo "BUG: the pixbuf could not be saved\n";
     exit(1);

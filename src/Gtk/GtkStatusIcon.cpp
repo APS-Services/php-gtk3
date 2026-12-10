@@ -106,6 +106,8 @@ Php::Value GtkStatusIcon_::get_storage_type()
 
 Php::Value GtkStatusIcon_::get_pixbuf() {
   GdkPixbuf *ret = gtk_status_icon_get_pixbuf(GTK_STATUS_ICON(instance));
+  // GTK only lends the pixbuf; the wrapper drops its own reference when PHP frees it
+  if (ret != nullptr) g_object_ref(ret);
 
   GdkPixbuf_ *phpgtk_ret = new GdkPixbuf_();
   phpgtk_ret->set_instance(ret);
@@ -128,7 +130,7 @@ Php::Value GtkStatusIcon_::get_gicon() {
   GIcon *ret = gtk_status_icon_get_gicon(GTK_STATUS_ICON(instance));
 
   if (ret == nullptr) {
-    return {nullptr};
+    return nullptr;
   }
 
   // Note: gtk_status_icon_get_gicon() returns a borrowed reference owned by the status icon.

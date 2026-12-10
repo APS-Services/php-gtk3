@@ -38,6 +38,8 @@ Php::Value WnckWindow_::get_name() {
  */
 Php::Value WnckWindow_::get_icon() {
   GdkPixbuf *ret = wnck_window_get_icon(WNCK_WINDOW(instance));
+  // libwnck only lends the pixbuf; the wrapper drops its own reference when PHP frees it
+  if (ret != nullptr) g_object_ref(ret);
 
   GdkPixbuf_ *widget_ = new GdkPixbuf_();
   widget_->set_instance(ret);

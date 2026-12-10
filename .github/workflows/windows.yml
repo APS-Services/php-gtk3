@@ -237,7 +237,7 @@ jobs:
         run: |
           $deps = "$env:RUNNER_TEMP\deps"
           $env:PATH = '${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin;' + $env:PATH
-          foreach ($test in @('runtime_names', 'callback_lifetime', 'event_properties', 'non_string_arguments', 'gobject_properties', 'string_returns')) {
+          foreach ($test in @('runtime_names', 'callback_lifetime', 'event_properties', 'non_string_arguments', 'gobject_properties', 'string_returns', 'pixbuf_from_bytes', 'pixbuf_ownership')) {
             $out = "$env:RUNNER_TEMP\$test.txt"
             $p = Start-Process -FilePath "$deps\php\php.exe" -PassThru -NoNewWindow -RedirectStandardOutput $out `
               -ArgumentList @('-n', "-d extension_dir=$deps\php\ext", '-d extension=gtk3', '-d display_errors=1', "tests\$test.php")
