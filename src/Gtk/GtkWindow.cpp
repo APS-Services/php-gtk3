@@ -682,6 +682,8 @@ void GtkWindow_::set_icon(Php::Parameters &parameters) {
  */
 Php::Value GtkWindow_::get_icon() {
   GdkPixbuf *returnedPixbuf = gtk_window_get_icon(GTK_WINDOW(instance));
+  // GTK only lends the pixbuf; the wrapper drops its own reference when PHP frees it
+  if (returnedPixbuf != nullptr) g_object_ref(returnedPixbuf);
 
   GdkPixbuf_ *returnPixbuf = new GdkPixbuf_();
   returnPixbuf->set_instance(returnedPixbuf);

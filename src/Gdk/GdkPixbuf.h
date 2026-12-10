@@ -25,6 +25,10 @@ class GdkPixbuf_ : public Php::Base {
    *  C++ constructor and destructor
    */
   GdkPixbuf_();
+  // PHP-CPP clones (clone $pixbuf) through the copy constructor: the copy takes a reference of its own
+  GdkPixbuf_(const GdkPixbuf_ &other);
+  // No assignment: a plain copy of the pointer would share one reference between two wrappers
+  GdkPixbuf_ &operator=(const GdkPixbuf_ &) = delete;
   ~GdkPixbuf_();
 
   /**
@@ -55,6 +59,15 @@ class GdkPixbuf_ : public Php::Base {
    * GdkPixbufLoader, so nothing is written to disk.
    */
   static Php::Value new_from_gd(Php::Parameters &parameters);
+
+  /**
+   * Creates a new pixbuf from raw pixels in a string: (string data, int colorspace, bool has_alpha,
+   * int bits_per_sample, int width, int height, int rowstride), RGB(A), 8 bits per sample. The bytes
+   * are copied.
+   *
+   * https://docs.gtk.org/gdk-pixbuf/ctor.Pixbuf.new_from_bytes.html
+   */
+  static Php::Value new_from_bytes(Php::Parameters &parameters);
 
   static Php::Value new_from_file_at_size(Php::Parameters &parameters);
 

@@ -7,9 +7,23 @@
 GdkPixbuf_::GdkPixbuf_() = default;
 
 /**
- * Destructor
+ * Copy (clone $pixbuf): the copy holds a reference of its own, else both would drop the same one
  */
-GdkPixbuf_::~GdkPixbuf_() = default;
+GdkPixbuf_::GdkPixbuf_(const GdkPixbuf_ &other) : Php::Base(other), instance(other.instance) {
+  if (instance != nullptr) {
+    g_object_ref(instance);
+  }
+}
+
+/**
+ * Destructor: drops the reference the wrapper holds. Every place that wraps a pixbuf hands it one of
+ * its own: a constructor's, or one taken with g_object_ref() where GTK only lends the pixbuf (getters)
+ */
+GdkPixbuf_::~GdkPixbuf_() {
+  if (instance != nullptr) {
+    g_object_unref(instance);
+  }
+}
 
 /**
  * Return original GtkWidget
@@ -94,6 +108,60 @@ Php::Value GdkPixbuf_::new_from_gd(Php::Parameters &parameters) {
   return Php::Object("GdkPixbuf", pixbuf_);
 }
 
+Php::Value GdkPixbuf_::new_from_bytes(Php::Parameters &parameters) {
+  if (parameters.size() < 7) {
+    throw Php::Exception(
+        "GdkPixbuf::new_from_bytes() expects data, colorspace, has_alpha, bits_per_sample, width, "
+        "height and rowstride");
+  }
+  if (!parameters[0].isString()) {
+    throw Php::Exception("GdkPixbuf::new_from_bytes(): data must be a string");
+  }
+
+  int colorspace = parameters[1];
+  bool has_alpha = parameters[2];
+  int bits_per_sample = parameters[3];
+  int64_t width = parameters[4];
+  int64_t height = parameters[5];
+  int64_t rowstride = parameters[6];
+
+  // GDK only checks these with g_return_val_if_fail(), which logs a critical and returns NULL; a
+  // PHP exception says what is wrong instead of handing back an empty pixbuf
+  if (colorspace != GDK_COLORSPACE_RGB || bits_per_sample != 8) {
+    throw Php::Exception(
+        "GdkPixbuf::new_from_bytes(): only GdkColorspace::RGB with 8 bits per sample");
+  }
+  // Each bound before its product: a PHP integer of any size must not overflow the arithmetic
+  int channels = has_alpha ? 4 : 3;
+  if (width <= 0 || height <= 0 || width > G_MAXINT / channels || height > G_MAXINT ||
+      rowstride > G_MAXINT || rowstride < width * channels) {
+    throw Php::Exception("GdkPixbuf::new_from_bytes(): width, height or rowstride out of range");
+  }
+  // The last row needs no padding to the full rowstride; at most G_MAXINT * G_MAXINT, which int64_t holds
+  int64_t needed = rowstride * (height - 1) + width * channels;
+  int64_t given = parameters[0].size();
+  if (given < needed) {
+    throw Php::Exception("GdkPixbuf::new_from_bytes(): data has " + std::to_string(given) +
+                         " bytes, " + std::to_string(needed) + " needed");
+  }
+
+  // g_bytes_new() copies: the PHP string may go away while the pixbuf lives on
+  GBytes *bytes = g_bytes_new(parameters[0].rawValue(), given);
+  GdkPixbuf *l_pixbuf = gdk_pixbuf_new_from_bytes(bytes, GDK_COLORSPACE_RGB, has_alpha, 8,
+                                                  (int)width, (int)height, (int)rowstride);
+  g_bytes_unref(bytes);
+  if (l_pixbuf == nullptr) {
+    throw Php::Exception("GdkPixbuf::new_from_bytes(): GDK created no pixbuf");
+  }
+
+  // Create the PHP-GTK object and set GTK object
+  GdkPixbuf_ *pixbuf_ = new GdkPixbuf_();
+  pixbuf_->set_instance(l_pixbuf);
+
+  // Return PHP-GTK object
+  return Php::Object("GdkPixbuf", pixbuf_);
+}
+
 Php::Value GdkPixbuf_::new_from_file_at_size(Php::Parameters &parameters) {
   std::string filename = parameters[0];
 
@@ -138,8 +206,8 @@ void GdkPixbuf_::set_data(Php::Parameters &parameters) {
   // Duplicate the string and store it
   gchar *value = g_strdup(s_value.c_str());
 
-  // Store the duplicated string in the GObject, with g_free as the destroy notifier
-  g_object_set_data_full(G_OBJECT(instance), key, value, (GDestroyNotify)free);
+  // Store the duplicated string in the GObject; g_strdup() allocates with GLib, so g_free frees it
+  g_object_set_data_full(G_OBJECT(instance), key, value, g_free);
 }
 
 Php::Value GdkPixbuf_::get_data(Php::Parameters &parameters) {
@@ -149,10 +217,10 @@ Php::Value GdkPixbuf_::get_data(Php::Parameters &parameters) {
   gpointer value = g_object_get_data(G_OBJECT(instance), key);
 
   if (value != nullptr) {
-    // Assuming the data is a string
-    return {(char *)value};
+    // The string set_data() stored. Not "return {(char *)value}": a braced list makes a PHP array of it
+    return Php::Value((const char *)value);
   }
-  return {};
+  return nullptr;
 }
 
 Php::Value GdkPixbuf_::get_byte_length() {
@@ -165,7 +233,7 @@ Php::Value GdkPixbuf_::get_byte_length() {
   gsize length = gdk_pixbuf_get_byte_length(instance);
 
   // Return the length as an unsigned integer
-  return {(int64_t)length};
+  return Php::Value((int64_t)length);
 }
 
 Php::Value GdkPixbuf_::get_file_info(Php::Parameters &parameters) {
@@ -207,8 +275,16 @@ Php::Value GdkPixbuf_::get_has_alpha() {
 }
 
 Php::Value GdkPixbuf_::get_pixels() {
-  gpointer *ret = (gpointer *)gdk_pixbuf_get_pixels(instance);
-  return cobject_to_phpobject(ret);
+  // The pixel bytes as a string, as new_from_bytes() takes them (rows of get_rowstride(), the last
+  // one unpadded). It handed the pixel buffer to cobject_to_phpobject(), which read it as a GObject.
+  // read_pixels(), not get_pixels(): no writable copy of a pixbuf made from bytes
+  gsize length = gdk_pixbuf_get_byte_length(instance);
+  // Php::Value takes the length as an int
+  if (length > G_MAXINT) {
+    throw Php::Exception("GdkPixbuf::get_pixels(): " + std::to_string(length) +
+                         " bytes, more than a PHP string from here can hold");
+  }
+  return Php::Value((const char *)gdk_pixbuf_read_pixels(instance), (int)length);
 }
 
 Php::Value GdkPixbuf_::get_width() {

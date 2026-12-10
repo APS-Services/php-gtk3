@@ -172,6 +172,8 @@ void GtkAboutDialog_::set_translator_credits(Php::Parameters &parameters) {
 
 Php::Value GtkAboutDialog_::get_logo() {
   GdkPixbuf *l_pixbuf = gtk_about_dialog_get_logo(GTK_ABOUT_DIALOG(instance));
+  // GTK only lends the pixbuf; the wrapper drops its own reference when PHP frees it
+  if (l_pixbuf != nullptr) g_object_ref(l_pixbuf);
 
   // Create the PHP-GTK object and set GTK object
   GdkPixbuf_ *pixbuf_ = new GdkPixbuf_();
