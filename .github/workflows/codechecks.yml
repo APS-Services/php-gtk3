@@ -47,7 +47,7 @@ jobs:
       - name: Fetch PHP-CPP public headers
         run: |
           git clone https://github.com/APS-Services/PHP-CPP.git /tmp/phpcpp-src
-          git -C /tmp/phpcpp-src checkout 1bb3ae7b45d9e3f88d835559d56e2404d33ae650
+          git -C /tmp/phpcpp-src checkout 79f111e9937fc0a8e48c6dc67bf4b0a74f633fbd
           mkdir -p /tmp/PHP-CPP/phpcpp
           cp /tmp/phpcpp-src/phpcpp.h /tmp/PHP-CPP/
           cp /tmp/phpcpp-src/include/*.h /tmp/PHP-CPP/phpcpp/
