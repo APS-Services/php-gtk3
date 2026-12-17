@@ -76,7 +76,7 @@ jobs:
           # what v145 gives on windows-2025-vs2026 today (the 14.51 above). When
           # the image moves to a newer v145, php.exe refuses the DLL and the
           # load step below fails, until a PHP 8.6 release is linked with it too.
-          - php: "8.6.0"
+          - php: "8.6.1"
             vs: vs18
             toolset: v145
           # 8.5 is what the PHP_8.5_GTK3 runtime ships. Still VS17: php8.dll of
