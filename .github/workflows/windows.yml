@@ -86,7 +86,7 @@ jobs:
           # one once its line here has moved. A Windows rebuild of the same PHP
           # source carries a "-N" suffix (e.g. 8.5.13-1); the matrix takes the
           # name as the download has it.
-          - php: "8.5.13"
+          - php: "8.5.14"
             vs: vs17
             toolset: v143
     defaults:
