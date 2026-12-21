@@ -86,7 +86,7 @@ jobs:
       # visibility; nothing here fails the build. Revisit once the backlog is
       # triaged/burned down.
       - name: C++ Linter (clang-tidy/clang-format)
-        uses: cpp-linter/cpp-linter-action@v2
+        uses: cpp-linter/cpp-linter-action@v3
         with:
           # Only .cpp implementation files, not headers
           extensions: cpp
